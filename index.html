@@ -1,0 +1,69 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="description" content="The car spotting map of the Principality of Monaco">
+<meta name="theme-color" content="#7fc0e0">
+<title>Monaco Spotter</title>
+<link rel="icon" href="/favicon.ico">
+<link rel="apple-touch-icon" href="/apple-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<script>/* before the first paint, so night mode never flashes white */{const t=localStorage.getItem("theme");document.documentElement.dataset.theme=t==="night"||(t!=="day"&&matchMedia("(prefers-color-scheme: dark)").matches)?"night":"day"}</script>
+<link rel="preload" href="/v2/archivo.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/v2/maplibre-gl.css">
+<link rel="stylesheet" href="/v2/style.css">
+</head>
+<body>
+<main id="map" aria-label="3D map of Monaco"></main>
+
+<div id="tools" class="tools"></div>
+<button id="btn-add"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add a spot</button>
+
+<div id="place" hidden>
+  <svg class="cross" viewBox="0 0 48 60" aria-hidden="true"><path d="M24 58C12 43 5 33 5 22a19 19 0 0 1 38 0c0 11-7 21-19 36z"/><circle cx="24" cy="22" r="7"/></svg>
+  <div class="ask"><p>Move the map until the tip of the pin is on the spot.</p><button class="btn quiet" data-go="">Cancel</button><button class="btn go" id="btn-here">Place it here</button></div>
+</div>
+
+<div id="lap" hidden><p><span class="muted">Circuit de Monaco</span><strong role="status"></strong></p><button class="btn" data-go="">Stop</button></div>
+
+<aside class="panel">
+  <header class="brand">
+    <h1>Monaco Spotter</h1>
+    <div class="top"><label class="search">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5"/></svg>
+      <input id="q" type="search" placeholder="Find a spot, a car or a place" aria-label="Find a spot, a car or a place, or paste coordinates" enterkeyhint="search" autocomplete="off">
+      <button id="btn-clear" type="button" aria-label="Clear the search" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 6 12 12M18 6 6 18"/></svg></button>
+    </label><button id="btn-you" data-go="account" aria-label="Your account"></button></div>
+  </header>
+  <div id="list" class="list" aria-label="Spots"></div>
+  <section id="sheet" class="sheet" tabindex="-1" hidden></section>
+</aside>
+
+<div id="toast" class="toast" role="status"></div>
+<div id="map-status" role="status" hidden><span>Loading map…</span><button type="button">Use 2D map</button></div>
+<script type="module">
+  const status = document.querySelector('#map-status');
+  const button = status.querySelector('button');
+  const use2D = () => { sessionStorage.setItem('map2d', '1'); location.reload(); };
+  button.onclick = use2D;
+  const slow = setTimeout(() => { status.hidden = false; }, 3500);
+  try {
+    const { mapReady, canGL } = await import('/v2/app.js');
+    if (!canGL) { button.textContent = 'Reload map'; button.onclick = () => location.reload(); }
+    await mapReady;
+    status.hidden = true;
+  } catch (error) {
+    console.error('Map startup failed', error);
+    status.hidden = false;
+    status.querySelector('span').textContent = 'Couldn’t load the map.';
+    if (sessionStorage.getItem('map2d') || document.documentElement.hasAttribute('data-flat')) {
+      button.textContent = 'Try again';
+      button.onclick = () => location.reload();
+    } else if (!document.querySelector('#sheet:not([hidden]) form') && !document.hidden) {
+      use2D();
+    }
+  } finally { clearTimeout(slow); }
+</script>
+</body>
+</html>
